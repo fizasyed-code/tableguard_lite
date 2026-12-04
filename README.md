@@ -2,11 +2,42 @@
 
 ## Safe Closed-Loop Bimanual VLA Control for Robotic Table Setting
 
+[Start here](#start-here) · [Reported results](#reported-results) · [Demo video](demo/TableGuard_Lite_Logic_Lords_Final_Silent_1080p.mp4) · [Limitations](#limitations) · [Team](#team)
+
+<p align="center">
+  <img src="assets/cover-image.png" alt="TableGuard-Lite" width="1000"/>
+</p>
+
 TableGuard-Lite is a safety-aware closed-loop Vision-Language-Action (VLA) system for bimanual robotic table setting. It combines natural-language instructions, three RGB camera views, a 12-joint robot state, SmolVLA action prediction, runtime safety supervision, recovery-oriented learning, a learned residual action adapter, and OpenVINO deployment.
 
 The project focuses on a practical Physical AI question:
 
 > How can a language-conditioned bimanual robot execute learned actions while detecting, containing, and learning from unsafe closed-loop behavior?
+
+---
+
+## Start here
+
+The public repository includes component tests, notebooks, scene-integration helpers, and development runtime extensions. Model checkpoints and a complete ready-to-run learned task are not bundled.
+
+For the Python package's offline component commands, use Python 3.11 or later in an isolated environment. From the repository root:
+
+```bash
+python -m pip install -e .
+python -m tableguard --help
+python -m tableguard selftest
+python -m tableguard demo
+```
+
+`selftest` exercises the offline component test suite. `demo` runs hand-authored logic fixtures, not learned robot episodes. These entry points are defined in [tableguard/__main__.py](tableguard/__main__.py); see the existing [validation record](docs/VALIDATION.md) for what was executed and its limits.
+
+For further work:
+
+- [Start-here notebook](notebooks/00_Start_Here.ipynb) and [scene-integration notebook](notebooks/01_Scene_Integration.ipynb).
+- [Phase 2 environment setup](README_PHASE2.md#python-environment), [scene/policy integration guide](README_PHASE2.md), and [Phase 2 validation](docs/PHASE2_VALIDATION.md). The guide records an earlier integration stage; use the package files already present rather than its historical ZIP-install step.
+- [Recorded demonstration](demo/TableGuard_Lite_Logic_Lords_Final_Silent_1080p.mp4) and [presentation](demo/presentation/TableGaurd_Lite_Presentation.pptx).
+
+The scene/policy path needs its own environment, permitted assets, and model setup. A passing offline test suite does not establish full learned task completion.
 
 ---
 
@@ -56,7 +87,9 @@ Failure states from learned closed-loop rollouts are reused for targeted fine-tu
 
 ---
 
-## Verified Results
+## Reported Results
+
+The results below summarize the project experiments. Full end-to-end learned task completion remains unfinished; scripted reference completion and offline component tests are separate forms of evidence.
 
 | Capability | Status |
 |---|---|
@@ -71,6 +104,12 @@ Failure states from learned closed-loop rollouts are reused for targeted fine-tu
 | OpenVINO model export / numerical parity | ✅ PASS |
 | Intel CPU inference | ✅ Verified |
 | Full end-to-end learned bimanual completion | ⚠️ Not yet achieved |
+
+<p align="center">
+  <img src="assets/safe_execution_progress.png"
+       alt="Safe closed-loop execution progress"
+       width="850"/>
+</p>
 
 ### Closed-loop robustness
 
@@ -114,40 +153,7 @@ The final learned rollout:
 This rollout is evidence of closed-loop learned control and active safety supervision, not full learned task completion.
 
 ---
-## Quantitative Results
 
-Recovery-oriented training progressively improved safe closed-loop execution
-while keeping the original safety constraints active.
-
-<p align="center">
-  <img src="assets/safe_execution_progress.png"
-       alt="Safe closed-loop execution progress"
-       width="850"/>
-</p>
-
-### Closed-Loop Safety Progress
-
-| Evaluation Stage | Safe Execution Before Guard |
-|---|---:|
-| Initial full-task rollout | **7.77 s** |
-| Anti-regression repair | **11.77 s** |
-| Actual-state recovery | **14.32 s** |
-| Learned residual action adapter | **15.07 s** |
-
-**Overall improvement:** approximately **94%** from the initial learned rollout to the final learned evaluation.
-
-### Learned Action Adapter
-
-- Expert/reference sequences: **556**
-- Actual closed-loop recovery sequences: **48**
-- Step-level training examples: **12,080**
-- Residual RMSE before adapter: **0.5449**
-- Residual RMSE after adapter: **0.2529**
-- RMSE reduction: **53.6%**
-- Final learned rollout policy calls: **302**
-
-> The final full learned bimanual task was not completed successfully; the safety supervisor stopped execution after detecting unexpected contact.
-> 
 ## Reference Task
 
 A complete expert/scripted reference sequence successfully performs:
@@ -190,8 +196,6 @@ a 12-joint robot state, SmolVLA action prediction, a learned action adapter,
 runtime safety supervision, and closed-loop replanning for dual SO-101
 manipulation in MuJoCo.
 
-## Architecture
-
 ```text
 Natural-Language Instruction
           +
@@ -211,47 +215,24 @@ Dual SO-101 Robot Execution
           ↺
    Closed-Loop Replanning
 ```
-# TableGuard-Lite
-
-### Safe Closed-Loop Bimanual VLA Control for Robotic Table Setting
-
-<p align="center">
-  <img src="assets/cover-image.png" alt="TableGuard-Lite" width="1000"/>
-</p>
-
-**TableGuard-Lite** is a safety-aware closed-loop Vision-Language-Action system
-for bimanual robotic table setting using SmolVLA, three-camera perception,
-dual SO-101 manipulation in MuJoCo, recovery-oriented learning, runtime safety
-supervision, and OpenVINO deployment.
----
 
 ## Repository Structure
 
 ```text
-tableguard/
-    Core environment, control, safety, and VLA integration
-
-scripts/
-    Training, evaluation, rollout, and deployment utilities
-
-configs/
-    Reproducible experiment configuration
-
-tests/
-    Project tests
-
-integrations/
-    VLA / OpenVINO integration helpers
-
-artifacts/
-    Keep only small representative evidence in the public repository
-
-results/
-    Compact result summaries and figures
-
-docs/
-    Architecture, demo, and submission documentation
+tableguard/          Core package and Phase 2 scene/policy interface
+configs/             Example configuration and dataset catalogue
+tests/               Offline tests and optional MuJoCo engineering fixtures
+integrations/        Policy-adapter template
+notebooks/           Package and scene-integration notebooks
+runtime_extensions/  Development rollout/control extensions
+assets/              Figures and development scene assets
+docs/                Architecture, source notes, and validation records
+demo/                Recorded demonstration and presentation
+pyproject.toml       Package metadata; Python >= 3.11
+requirements-*.txt   Component-specific dependency lists
 ```
+
+`artifacts/` and `results/` are generated by some commands; they are not included in the tracked repository tree.
 
 Large model checkpoints, caches, raw frame dumps, temporary training runs, and private machine-specific data should not be committed to the public repository.
 
@@ -309,9 +290,3 @@ Large model checkpoints, caches, raw frame dumps, temporary training runs, and p
 ---
 
 Our team combined technical development, verification, presentation, and submission work to deliver **TableGuard-Lite** as a safety-aware closed-loop bimanual VLA system for Physical AI.
-
-## Project Message
-
-> **TableGuard-Lite is designed not to hide VLA failures, but to detect, contain, and learn from them — providing a practical foundation for safer, recoverable, and verifiable Physical AI.**
-
-
